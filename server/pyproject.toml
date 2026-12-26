@@ -1,0 +1,48 @@
+[project]
+name = "server"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "vishalpohar", email = "vishalpohar11@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "bcrypt>=5.1.0",
+    "cloudinary>=1.49.0",
+    "docx2txt>=0.10",
+    "fastapi>=0.168.4",
+    "google-genai>=3.12.0",
+    "langchain>=1.7.1",
+    "langchain-core>=1.9.6",
+    "langchain-text-splitters>=1.2.0",
+    "openpyxl>=3.1.5",
+    "pgvector>=0.5.1",
+    "psycopg-pool>=3.3.4",
+    "psycopg[binary]>=3.3.11",
+    "pyjwt>=2.15.1",
+    "pypdf>=7.4.2",
+    "python-dotenv>=1.2.4",
+    "python-multipart>=0.0.37",
+    "rank-bm25>=0.2.2",
+    "sentence-transformers>=6.3.0",
+    "uvicorn[standard]>=0.58.0",
+]
+
+[project.scripts]
+server = "server:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

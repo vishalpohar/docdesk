@@ -1,0 +1,19 @@
+﻿# Environment & secrets
+.env
+*.env
+!.env.example
+
+# Python / uv
+__pycache__/
+*.py[oc]
+.venv/
+.pytest_cache/
+server/data/
+
+# Node / Vite
+node_modules/
+dist/
+
+# Snapshot / temp files
+project_complete.txt
+export_snapshot.py
