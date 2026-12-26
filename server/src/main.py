@@ -16,7 +16,6 @@ from src.config import (
     LOGIN_RATE_LIMIT,
     MAX_UPLOAD_BYTES,
     MAX_UPLOAD_MB,
-    UPLOAD_DIR,
 )
 from src.data_loader import SUPPORTED_TYPES, compute_file_hash, load_single_file
 from src.db import close_pool, get_conn, init_db
@@ -50,32 +49,19 @@ hybrid_retriever: HybridRetriever
 rag_client: RAGSearch
 
 
-import time
-
-
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     global store, embed_pipe, hybrid_retriever, rag_client
 
-    t0 = time.perf_counter()
     store = PgVectorStore()
-    logger.info("PgVectorStore() took %.2fs", time.perf_counter() - t0)
-
-    t0 = time.perf_counter()
-    embed_pipe = EmbeddingPipeline(model=store.model)
-    logger.info("EmbeddingPipeline() took %.2fs", time.perf_counter() - t0)
-
-    t0 = time.perf_counter()
-    hybrid_retriever = HybridRetriever(store, use_reranker=True)
-    logger.info("HybridRetriever() took %.2fs", time.perf_counter() - t0)
-
-    t0 = time.perf_counter()
+    embed_pipe = EmbeddingPipeline()
+    hybrid_retriever = HybridRetriever(store, use_reranker=False)
     rag_client = RAGSearch(vectorstore=hybrid_retriever)
-    logger.info("RAGSearch() took %.2fs", time.perf_counter() - t0)
 
     logger.info("DocDesk API startup complete.")
     yield
     close_pool()
+    logger.info("DocDesk API stop complete.")
 
 
 app = FastAPI(title="DocDesk API", lifespan=lifespan)
@@ -101,7 +87,7 @@ async def global_exception_handler(request: Request, exc: Exception):
     )
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content={"detail": "An interna server error occurred. Please try again."},
+        content={"detail": "An internal server error occurred. Please try again."},
     )
 
 
@@ -174,10 +160,6 @@ def upload_document(
             detail=f"Unsupported file type '.{ext}'. Allowed: {list(SUPPORTED_TYPES)}",
         )
 
-    dest = UPLOAD_DIR / safe_name
-    bytes_written = 0
-    chunk_size = 1024 * 1024  # 1 MB
-
     with tempfile.TemporaryDirectory() as tmpdir:
         dest = Path(tmpdir) / safe_name
         bytes_written = 0
@@ -214,7 +196,7 @@ def upload_document(
             raise HTTPException(status_code=400, detail="No usable text found in file.")
 
         chunks = embed_pipe.chunk_documents(docs)
-        embeddings = embed_pipe.embed_chunks(chunks, show_progress_bar=False)
+        embeddings = embed_pipe.embed_chunks(chunks)
         file_url, public_id = upload_raw_file(dest, public_name=safe_name)
         try:
             store.upsert_document_chunks(

@@ -5,10 +5,9 @@ import logging
 from typing import Any
 
 import numpy as np
-from sentence_transformers import SentenceTransformer
 from src.config import EMBEDDING_MODEL
 from src.db import get_conn
-from src.embedding import load_embedding_model
+from src.embedding import embed_query
 
 logger = logging.getLogger(__name__)
 
@@ -18,14 +17,10 @@ class PgVectorStore:
 
     def __init__(
         self,
-        embedding_model: str = EMBEDDING_MODEL,
-        model: SentenceTransformer | None = None,
+        embedding_model: str = EMBEDDING_MODEL
     ):
         self.embedding_model = embedding_model
-        self.model = (
-            model if model is not None else load_embedding_model(embedding_model)
-        )
-        logger.info("PgVectorStore ready.")
+        logger.info("PgVectorStore ready (embedding_model=%s).", self.embedding_model)
 
     def count(self) -> int:
         with get_conn() as conn:
@@ -184,14 +179,7 @@ class PgVectorStore:
         if top_k <= 0:
             return []
 
-        query_emb = np.asarray(
-            self.model.encode(
-                [query],
-                normalize_embeddings=True,
-                show_progress_bar=False,
-            )[0],
-            dtype="float32",
-        )
+        query_emb = np.asarray(embed_query(query), dtype="float32")
 
         clauses: list[str] = []
         params: list[Any] = [query_emb]
