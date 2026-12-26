@@ -12,7 +12,15 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 
 # Install dependencies first (better Docker layer caching)
 COPY pyproject.toml uv.lock* .python-version ./
-RUN uv sync --frozen --no-dev --no-install-project
+
+# Install CPU-only PyTorch first so uv doesn't pull ~2.5GB of NVIDIA/CUDA libraries
+RUN uv venv /app/.venv && \
+    uv pip install --python /app/.venv/bin/python \
+    --index-url https://download.pytorch.org/whl/cpu \
+    torch
+
+# Install remaining dependencies
+RUN uv sync --frozen --no-dev --no-install-project --inexact
 
 # Pre-bake Hugging Face models into the image
 RUN uv run python -c "\
@@ -29,5 +37,5 @@ COPY scripts ./scripts
 
 EXPOSE 8000
 
-# Render injects $PORT automatically
-CMD ["sh", "-c", "uv run uvicorn src.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+# Call uvicorn directly from .venv (no uv run overhead) and bind to Render's $PORT
+CMD ["sh", "-c", "/app/.venv/bin/uvicorn src.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
