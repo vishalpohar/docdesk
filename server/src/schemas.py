@@ -17,7 +17,7 @@ class ChatRequest(BaseModel):
     top_k: int = Field(default=5, ge=1, le=15)
     score_threshold: float = Field(default=0.0, ge=0.0, le=1.0)
     source: str | None = None
-    mode: Literal["dense", "hybrid", "hybrid+rerank"] = "hybrid+rerank"
+    mode: Literal["dense", "hybrid"] = "hybrid"
 
 
 class SourceCitation(BaseModel):
@@ -27,7 +27,6 @@ class SourceCitation(BaseModel):
     page_label: str
     pdf_page: int | None = None
     score: float
-    rerank_score: float | None = None
     preview: str
 
 

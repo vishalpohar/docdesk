@@ -5,7 +5,7 @@ export interface HistoryMessage {
   content: string
 }
 
-export type RetrievalMode = 'dense' | 'hybrid' | 'hybrid+rerank'
+export type RetrievalMode = 'dense' | 'hybrid'
 
 export interface ChatRequest {
   query: string
@@ -23,7 +23,6 @@ export interface SourceCitation {
   page_label: string
   pdf_page: number | null
   score: number
-  rerank_score: number | null
   preview: string
 }
 

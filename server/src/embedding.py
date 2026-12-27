@@ -7,7 +7,6 @@ import numpy as np
 from google import genai
 from google.genai import types
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-
 from src.config import EMBEDDING_DIM, EMBEDDING_MODEL, GEMINI_API_KEY
 
 logger = logging.getLogger(__name__)

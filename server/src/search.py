@@ -97,7 +97,7 @@ class RAGSearch:
         score_threshold: float = 0.0,
         filters: dict[str, Any] | None = None,
         history: list[dict[str, str]] | None = None,
-        mode: str = "hybrid+rerank",
+        mode: str = "hybrid",
     ) -> dict[str, Any]:
         clean_query = query.strip()
         if not clean_query:
@@ -118,14 +118,6 @@ class RAGSearch:
                 top_k=top_k,
                 score_threshold=score_threshold,
                 filters=filters,
-            )
-        elif mode == "hybrid" and hasattr(self.vectorstore, "search"):
-            retrieved_docs = self.vectorstore.search(
-                clean_query,
-                top_k=top_k,
-                score_threshold=score_threshold,
-                filters=filters,
-                use_reranker=False,
             )
         else:
             retrieved_docs = self.vectorstore.search(
@@ -161,7 +153,6 @@ class RAGSearch:
                     "page_label": str(page_label),
                     "pdf_page": pdf_page,
                     "score": score,
-                    "rerank_score": doc.get("rerank_score"),
                     "preview": content[:300] + ("..." if len(content) > 300 else ""),
                 }
             )

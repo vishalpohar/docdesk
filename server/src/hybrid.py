@@ -6,7 +6,6 @@ import threading
 from typing import Any
 
 from rank_bm25 import BM25Okapi
-from src.config import RERANKER_MODEL
 from src.vector_store import PgVectorStore
 
 logger = logging.getLogger(__name__)
@@ -61,36 +60,18 @@ def _matches_filters(metadata: dict[str, Any], filters: dict[str, Any] | None) -
     return True
 
 
-def load_reranker(model_name: str = RERANKER_MODEL) -> Any:
-    """Load CrossEncoder from local cache first; download if missing and online."""
-    from sentence_transformers import CrossEncoder
-
-    try:
-        model = CrossEncoder(model_name, local_files_only=True)
-        logger.info("Loaded reranker from local cache: %s", model_name)
-        return model
-    except Exception:  # noqa: BLE001
-        logger.info(
-            "Reranker %s not cached locally; attempting download...", model_name
-        )
-        return CrossEncoder(model_name)
-
-
 class HybridRetriever:
-    """Combines dense pgvector search + BM25 via RRF, with optional CrossEncoder reranking."""
+    """Combines dense pgvector search + BM25 via RRF"""
 
     def __init__(
         self,
         vectorstore: PgVectorStore,
-        use_reranker: bool = True,
-        reranker_model: str = RERANKER_MODEL,
         rrf_k: int = 60,
         candidate_k: int = 20,
     ):
         self.vectorstore = vectorstore
         self.rrf_k = rrf_k
         self.candidate_k = candidate_k
-        self.reranker = load_reranker(reranker_model) if use_reranker else None
         self._chunks: list[dict[str, Any]] = []
         self._bm25: BM25Okapi | None = None
         self._bm25_ready = False
@@ -149,7 +130,6 @@ class HybridRetriever:
         top_k: int = 5,
         score_threshold: float = 0.0,
         filters: dict[str, Any] | None = None,
-        use_reranker: bool | None = None,
     ) -> list[dict[str, Any]]:
         self._ensure_bm25_ready()
         if top_k <= 0 or not self._chunks:
@@ -188,16 +168,6 @@ class HybridRetriever:
         ]
         if not candidates:
             return []
-
-        should_rerank = (
-            self.reranker is not None if use_reranker is None else use_reranker
-        )
-        if should_rerank and self.reranker is not None:
-            pairs = [(query, c["content"]) for c in candidates]
-            logits = self.reranker.predict(pairs, show_progress_bar=False)
-            for c, logit in zip(candidates, logits):
-                c["rerank_score"] = round(float(logit), 4)
-            candidates.sort(key=lambda x: x["rerank_score"], reverse=True)
 
         results = candidates[:top_k]
         for rank, item in enumerate(results, start=1):

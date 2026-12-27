@@ -55,7 +55,7 @@ async def lifespan(_app: FastAPI):
 
     store = PgVectorStore()
     embed_pipe = EmbeddingPipeline()
-    hybrid_retriever = HybridRetriever(store, use_reranker=False)
+    hybrid_retriever = HybridRetriever(store)
     rag_client = RAGSearch(vectorstore=hybrid_retriever)
 
     logger.info("DocDesk API startup complete.")
